@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#09131a">
+    <meta name="description" content="Stream and search large DNA sequence files.">
+    <title>Helix | DNA Sequence Search</title>
+    <link rel="stylesheet" href="/app.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Helix home">
+          <span class="brand-mark" aria-hidden="true">⌁</span>
+          <span>HELIX<span class="brand-dot">.</span></span>
+        </a>
+        <div class="topbar-meta"><span class="status-dot"></span> SEQUENCE ANALYSIS PLATFORM</div>
+      </header>
+
+      <section class="intro">
+        <div class="eyebrow"><span class="eyebrow-line"></span> GENOMIC SEARCH WORKSPACE</div>
+        <h1>Find the signal<br><span>in your sequence.</span></h1>
+        <p>Stream-search large FASTA and nucleotide files without loading them into your browser.</p>
+      </section>
+
+      <section class="workspace panel">
+        <div class="panel-heading">
+          <div>
+            <div class="section-kicker">01 / INPUT</div>
+            <h2>Configure your search</h2>
+          </div>
+          <span class="secure-label"><span class="status-dot"></span> LOCAL PROCESSING</span>
+        </div>
+
+        <form id="search-form">
+          <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Choose or drop a DNA sequence file">
+            <input id="file-input" type="file" accept=".txt,.fasta,.fa,.fna">
+            <div class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v4h16v-4"/></svg>
+            </div>
+            <div class="drop-copy">
+              <strong id="file-name">Drop a sequence file here</strong>
+              <span id="file-meta">or <span class="browse-link">browse files</span> · TXT, FASTA, FA, FNA</span>
+            </div>
+            <span class="file-limit">CHUNKED UPLOAD</span>
+          </div>
+
+          <label class="field-label" for="sequence-input">TARGET SEQUENCE <span class="label-note">IUPAC BASES</span></label>
+          <input id="sequence-input" class="sequence-input" type="text" spellcheck="false" autocomplete="off"
+            placeholder="e.g. ATGCGTACGTTAGC" aria-describedby="sequence-help">
+          <div id="sequence-help" class="field-hint">A, C, G, T and IUPAC ambiguity codes. Whitespace is ignored.</div>
+
+          <div class="options">
+            <label class="toggle-option">
+              <input id="reverse-toggle" type="checkbox">
+              <span class="toggle-track"><span></span></span>
+              <span><strong>Reverse complement</strong><small>Search both strands</small></span>
+            </label>
+            <label class="toggle-option">
+              <input id="fuzzy-toggle" type="checkbox">
+              <span class="toggle-track"><span></span></span>
+              <span><strong>Allow mismatches</strong><small>Hamming distance</small></span>
+            </label>
+            <label class="mismatch-control" for="mismatch-count">MAX MISMATCHES
+              <select id="mismatch-count" disabled>
+                <option value="1" selected>1 bp</option>
+                <option value="2">2 bp</option>
+                <option value="3">3 bp</option>
+                <option value="4">4 bp</option>
+                <option value="5">5 bp</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="error-message" class="error-message" role="alert" hidden></div>
+          <div id="progress-section" class="progress-section" hidden>
+            <div class="progress-copy"><span id="progress-label">Uploading file…</span><span id="progress-value">0%</span></div>
+            <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
+          </div>
+          <div class="form-actions">
+            <button id="search-button" class="primary-button" type="submit">
+              <span class="button-glyph" aria-hidden="true">⌕</span>
+              <span id="button-label">Search sequence</span>
+            </button>
+            <span class="upload-note">FILES STAY ON THIS SERVER</span>
+          </div>
+        </form>
+      </section>
+
+      <section id="results-section" class="results" hidden aria-live="polite">
+        <div class="results-heading">
+          <div>
+            <div class="section-kicker">02 / ANALYSIS</div>
+            <h2>Search results</h2>
+          </div>
+          <button id="export-button" class="secondary-button" type="button">↓ &nbsp; Export CSV</button>
+        </div>
+
+        <div class="metric-grid">
+          <article class="metric-card"><span class="metric-label">TOTAL MATCHES</span><strong id="metric-matches">0</strong><small id="metric-file">—</small></article>
+          <article class="metric-card"><span class="metric-label">GENOME LENGTH</span><strong id="metric-length">0 <em>bp</em></strong><small>parsed bases</small></article>
+          <article class="metric-card"><span class="metric-label">EXECUTION TIME</span><strong id="metric-time">0 <em>ms</em></strong><small>streaming scan</small></article>
+          <article class="metric-card"><span class="metric-label">TARGET GC CONTENT</span><strong id="metric-gc">0<em>%</em></strong><small id="metric-translation">—</small></article>
+        </div>
+
+        <article class="panel map-panel">
+          <div class="subpanel-heading"><div><div class="section-kicker">GENOME OVERVIEW</div><h3>Match distribution</h3></div><span id="map-caption" class="map-caption">—</span></div>
+          <div class="sequence-map" id="sequence-map" role="img" aria-label="Genome map showing match positions">
+            <div class="map-track"></div>
+            <div id="map-markers" class="map-markers"></div>
+          </div>
+          <div class="map-axis"><span>1 bp</span><span id="map-end">—</span></div>
+          <div id="map-note" class="map-note" hidden></div>
+        </article>
+
+        <article class="panel matches-panel">
+          <div class="subpanel-heading">
+            <div><div class="section-kicker">MATCH LOCATIONS</div><h3>Sequence hits <span id="table-count" class="count-pill">0</span></h3></div>
+            <div class="strand-legend"><span><i class="legend-plus"></i> Forward (+)</span><span><i class="legend-minus"></i> Reverse (−)</span></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>MATCH</th><th>STRAND</th><th>START / END (BP)</th><th>SEQUENCE CONTEXT <span class="table-hint">15 bp flanks</span></th></tr></thead>
+              <tbody id="matches-body"></tbody>
+            </table>
+            <div id="empty-results" class="empty-results" hidden>No matches found for this target.</div>
+          </div>
+          <div class="pagination">
+            <span id="page-status">Page 1 of 1</span>
+            <div><button id="previous-page" class="page-button" type="button" disabled>← Previous</button><button id="next-page" class="page-button" type="button" disabled>Next →</button></div>
+          </div>
+        </article>
+      </section>
+
+      <footer><span>HELIX <span class="brand-dot">.</span> GENOMIC SEARCH</span><span>FASTA · IUPAC · STREAMING SCAN</span></footer>
+    </main>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
